@@ -23,4 +23,4 @@ trap 'rm -rf "$work"' EXIT
 
 "$py" "$tools/build_viewer.py" "$out/panther.glb" "$out/viewer.html" --title "Panther scan"
 "$py" "$tools/build_viewer.py" "$out/panther_fixed.glb" "$out/viewer_fixed.html" --title "Panther scan, repaired"
-"$py" "$tools/build_viewer.py" "$out/panther_open.glb" "$out/viewer_open.html" --title "Panther scan, gap opened"
+"$py" "$tools/build_viewer.py" "$out/panther_open.glb" "$out/index.html" --title "Panther scan, gap opened"

@@ -2,6 +2,8 @@
 
 A 3D scan of a bronze panther on a marble base, captured with Polycam, plus two repaired versions.
 
+[![The panther scan open in the viewer, showing the gap behind the front leg](docs/screenshot.png)](index.html)
+
 Source: <https://poly.cam/capture/509c1646-e5b2-4275-a134-80225310d789> (downloaded 2026-12-10)
 
 ## Versions
@@ -10,7 +12,7 @@ Source: <https://poly.cam/capture/509c1646-e5b2-4275-a134-80225310d789> (downloa
 |---|---|---|---|---|
 | Original | `panther.glb` | `viewer.html` | 49,999 | 28,950 |
 | Painted | `panther_fixed.glb` | `viewer_fixed.html` | 49,999 | 28,950 |
-| Gap opened | `panther_open.glb` | `viewer_open.html` | 52,073 | 30,344 |
+| Gap opened | `panther_open.glb` | `index.html` | 52,073 | 30,344 |
 
 **Use `panther_open.glb`** unless you need the untouched scan.
 
@@ -22,7 +24,7 @@ Each `.glb` contains everything it needs. The matching `*_gltf/` folder holds th
 
 ## Viewing
 
-Open any `viewer*.html` file in a browser. The model is embedded in the page, but Three.js 0.170.0 loads from a CDN, so you need to be online.
+Open `index.html` (gap opened), `viewer.html` (original) or `viewer_fixed.html` (painted) in a browser. The model is embedded in the page, but Three.js 0.170.0 loads from a CDN, so you need to be online.
 
 Drag to orbit, scroll to zoom, right-drag to pan. The buttons show the full material, colour only, mesh only, wireframe, normal map, occlusion map and a UV checker.
 
