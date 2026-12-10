@@ -44,36 +44,38 @@ scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironme
 const camera=new THREE.PerspectiveCamera(40,1,.01,50),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
 const bytes=Uint8Array.from(atob($('glb').textContent.trim()),c=>c.charCodeAt(0));
 const gltf=await new GLTFLoader().parseAsync(bytes.buffer,'');
-let mesh;gltf.scene.traverse(o=>{if(o.isMesh)mesh=o});scene.add(gltf.scene);
-const geo=mesh.geometry,src=mesh.material,pos=geo.attributes.position;
-// The file has no normals. Average them by position so UV seams stay invisible.
+const parts=[];gltf.scene.traverse(o=>{if(o.isMesh)parts.push({mesh:o,geo:o.geometry,src:o.material})});scene.add(gltf.scene);
+// Older versions have no normals. Average them by position so UV seams stay invisible.
+for(const{geo}of parts){if(geo.attributes.normal)continue;
 geo.computeVertexNormals();
-const n=geo.attributes.normal,sum=new Map(),key=i=>pos.getX(i)+','+pos.getY(i)+','+pos.getZ(i);
+const pos=geo.attributes.position,n=geo.attributes.normal,sum=new Map(),key=i=>pos.getX(i)+','+pos.getY(i)+','+pos.getZ(i);
 for(let i=0;i<pos.count;i++){const k=key(i),v=sum.get(k)||new THREE.Vector3();v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i);sum.set(k,v)}
 for(const v of sum.values())v.normalize();
-for(let i=0;i<pos.count;i++){const v=sum.get(key(i));n.setXYZ(i,v.x,v.y,v.z)}
-const max=renderer.capabilities.getMaxAnisotropy();for(const t of[src.map,src.normalMap,src.aoMap])if(t){t.anisotropy=max;t.needsUpdate=true}
+for(let i=0;i<pos.count;i++){const v=sum.get(key(i));n.setXYZ(i,v.x,v.y,v.z)}}
+const max=renderer.capabilities.getMaxAnisotropy();for(const{src}of parts)for(const t of[src.map,src.normalMap,src.aoMap])if(t){t.anisotropy=max;t.needsUpdate=true}
 // data maps shown raw, so no tone mapping on the flat views
-const flat=map=>new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide});
-const full=src.clone();full.side=THREE.DoubleSide;
+const flat=(map,color='#fff')=>new THREE.MeshBasicMaterial({map:map||null,color:map?'#fff':color,side:THREE.DoubleSide});
+const full=src=>{const m=src.clone();m.side=THREE.DoubleSide;m.flatShading=false;return m};
 const checker=document.createElement('canvas');checker.width=checker.height=64;const cx=checker.getContext('2d');
 cx.fillStyle='#e9e5d8';cx.fillRect(0,0,64,64);cx.fillStyle='#35606e';cx.fillRect(0,0,32,32);cx.fillRect(32,32,32,32);
 const ct=new THREE.CanvasTexture(checker);ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(64,64);ct.colorSpace=THREE.SRGBColorSpace;
-const modes={'Full material':full,'Colour only':flat(src.map),'Mesh only':new THREE.MeshStandardMaterial({color:'#85827a',roughness:.8,side:THREE.DoubleSide}),
-'Wireframe':new THREE.MeshBasicMaterial({color:'#1b1c1a',wireframe:true}),'Normal map':flat(src.normalMap),'Occlusion map':flat(src.aoMap),'UV checker':flat(ct)};
-const setMode=name=>{mesh.material=modes[name];scene.background.set(name==='Occlusion map'?'#77756e':'#f5f4ee');for(const b of $('modes').children)b.setAttribute('aria-pressed',b.textContent===name)};
+// each mode holds one material per part
+const each=f=>parts.map(p=>f(p.src));
+const modes={'Full material':each(full),'Colour only':each(s=>flat(s.map)),'Mesh only':each(()=>new THREE.MeshStandardMaterial({color:'#85827a',roughness:.8,side:THREE.DoubleSide})),
+'Wireframe':each(()=>new THREE.MeshBasicMaterial({color:'#1b1c1a',wireframe:true})),'Normal map':each(s=>flat(s.normalMap,'#8080ff')),'Occlusion map':each(s=>flat(s.aoMap)),'UV checker':each(()=>flat(ct))};
+const setMode=name=>{parts.forEach((p,i)=>p.mesh.material=modes[name][i]);scene.background.set(name==='Occlusion map'?'#77756e':'#f5f4ee');for(const b of $('modes').children)b.setAttribute('aria-pressed',b.textContent===name)};
 for(const name in modes){const b=document.createElement('button');b.textContent=name;b.onclick=()=>setMode(name);$('modes').append(b)}
-const smooth=()=>{for(const k of['Full material','Mesh only']){modes[k].flatShading=!$('smooth').checked;modes[k].needsUpdate=true}};
+const smooth=()=>{for(const k of['Full material','Mesh only'])for(const m of modes[k]){m.flatShading=!$('smooth').checked;m.needsUpdate=true}};
 $('smooth').onchange=smooth;smooth();
 $('light').oninput=()=>scene.environmentIntensity=+$('light').value;$('light').oninput();
 $('spin').onchange=()=>controls.autoRotate=$('spin').checked;
-const box=new THREE.Box3().setFromObject(mesh),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3());
+const box=new THREE.Box3().setFromObject(gltf.scene),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3());
 $('reset').onclick=()=>{controls.target.copy(mid);const d=size.length()*1.65/Math.min(1,camera.aspect);camera.position.copy(mid).add(new THREE.Vector3(.5,.4,1).normalize().multiplyScalar(d));controls.update()};
-const fmt=x=>x.toLocaleString('en-US');
-for(const[k,v]of[['Triangles',fmt(geo.index.count/3)],['Vertices',fmt(pos.count)],['UVs',geo.attributes.uv?fmt(geo.attributes.uv.count):'Missing'],['Size in file units',size.toArray().map(x=>x.toFixed(2)).join(' × ')]]){
+const fmt=x=>x.toLocaleString('en-US'),total=f=>fmt(parts.reduce((n,p)=>n+f(p.geo),0));
+for(const[k,v]of[['Triangles',total(g=>g.index.count/3)],['Vertices',total(g=>g.attributes.position.count)],['UVs',total(g=>g.attributes.uv?.count||0)],['Size in file units',size.toArray().map(x=>x.toFixed(2)).join(' × ')]]){
 const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;$('stats').append(a,b)}
-for(const[label,t]of[['Base colour',src.map],['Normal',src.normalMap],['Occlusion',src.aoMap]]){const f=document.createElement('figure'),c=document.createElement('figcaption');
-if(t){const v=document.createElement('canvas');v.width=v.height=460;v.getContext('2d').drawImage(t.image,0,0,460,460);f.append(v);c.textContent=`${label}, ${t.image.width} × ${t.image.height}`}else c.textContent=label+': missing';f.append(c);$('maps').append(f)}
+for(const[label,t]of[['Base colour',parts[0].src.map],['Normal',parts[0].src.normalMap],['Occlusion',parts[0].src.aoMap],...parts.slice(1).map(p=>['Rebuilt base',p.src.map])]){const f=document.createElement('figure'),c=document.createElement('figcaption');
+if(t){const v=document.createElement('canvas');v.width=460;v.height=Math.round(460*t.image.height/t.image.width);v.getContext('2d').drawImage(t.image,0,0,v.width,v.height);f.append(v);c.textContent=`${label}, ${t.image.width} × ${t.image.height}`}else c.textContent=label+': missing';f.append(c);$('maps').append(f)}
 const fit=()=>{const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()};
 new ResizeObserver(fit).observe(view);fit();$('reset').onclick();
 const want=Object.keys(modes)[+location.hash.slice(1)]||'Full material';setMode(want);$('msg').remove();

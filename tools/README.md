@@ -1,8 +1,8 @@
 # Repair tools
 
-These scripts turn the original scan in `../panther_gltf/` into the two repaired versions, the packed `.glb` files and the HTML viewers.
+These scripts turn the original scan in `../panther_gltf/` into the three repaired versions, the packed `.glb` files and the HTML viewers.
 
-They were written for this one scan. The search areas and the outline of the cut are fixed measurements, so they won't work on another model without changes.
+They were written for this one scan. The search areas, the outline of the cut and the size of the base are fixed measurements, so they won't work on another model without changes.
 
 ## Rebuild everything
 
@@ -14,7 +14,7 @@ python3 -m venv .venv
 PYTHON=.venv/bin/python tools/build.sh
 ```
 
-It takes about a minute and writes to `build/`, leaving the existing files alone. To use another folder, pass it as an argument: `tools/build.sh /some/folder`. Don't commit `.venv/` or `build/`.
+It takes about two minutes and writes to `build/`, leaving the existing files alone. To use another folder, pass it as an argument: `tools/build.sh /some/folder`. Don't commit `.venv/` or `build/`.
 
 With the pinned package versions, the rebuilt files were byte-for-byte identical to the ones in this repository. Other versions may give slightly different textures, because JPEG encoding and rounding can change.
 
@@ -50,11 +50,23 @@ To change the shape of the gap, edit the `NEAR_*` and `FAR_*` points at the top 
 
 The near side is on the left. The far side is on the right, so subtract 500 from its x values.
 
-### 3. `pack_glb.py`: make the `.glb` files
+### 3. `fix_base.py`: rebuild the base
+
+Replaces the marble block and the back edge of the bronze plate.
+
+1. Flattens each side of the block into a picture of the stone the scan captured, leaving out smeared areas. It prints how much of each side is real.
+2. Fills the gaps with veining from the same block. The missing back uses the opposite side's veins turned upside down, so the two don't look identical.
+3. Cuts away the old marble, the display surface and the ragged back edge of the plate.
+4. Adds a clean block with slightly bevelled edges, and a new back strip for the plate that starts at the scan's own height.
+5. Fuses everything into one closed solid, and stores normals so the block keeps its crisp edges.
+
+The sizes are constants at the top of the file. The new parts have their own material and texture, so the scan's texture isn't touched.
+
+### 4. `pack_glb.py`: make the `.glb` files
 
 Packs a glTF folder into one file without re-encoding anything.
 
-### 4. `build_viewer.py`: make the viewers
+### 5. `build_viewer.py`: make the viewers
 
 Embeds a `.glb` in `viewer.template.html`. Edit the template to change how the viewers look or work.
 
