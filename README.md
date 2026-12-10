@@ -1,9 +1,12 @@
 # Panther scan
 
-A 3D scan of a bronze panther on a marble base, captured with Polycam, plus two repaired versions.
+A 3D scan of Franz Marc's bronze sculpture *Der Panther* (1908), captured with Polycam, plus two repaired versions.
+
+> **Franz Marc** (1880 München – 1916 Braquis, near Verdun)<br>
+> *Der Panther* (*The Panther*), 1908<br>
+> Bronze
 
 [![The panther scan open in the viewer, showing the gap behind the front leg](docs/screenshot.png)](https://hhenrique.github.io/panther/)
-
 **[Open the live viewer](https://hhenrique.github.io/panther/)**
 
 ## Versions
