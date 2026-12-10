@@ -2,9 +2,9 @@
 
 A 3D scan of a bronze panther on a marble base, captured with Polycam, plus two repaired versions.
 
-[![The panther scan open in the viewer, showing the gap behind the front leg](docs/screenshot.png)](index.html)
+[![The panther scan open in the viewer, showing the gap behind the front leg](docs/screenshot.png)](https://hhenrique.github.io/panther/)
 
-Source: <https://poly.cam/capture/509c1646-e5b2-4275-a134-80225310d789> (downloaded 2026-12-10)
+**[Open the live viewer](https://hhenrique.github.io/panther/)**
 
 ## Versions
 
