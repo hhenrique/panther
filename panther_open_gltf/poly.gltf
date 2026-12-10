@@ -1,0 +1,145 @@
+{
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5123,
+   "count": 156219,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 30344,
+   "max": [
+    0.42285341024398804,
+    0.6998533010482788,
+    0.4192895293235779
+   ],
+   "min": [
+    -0.42285341024398804,
+    0.0,
+    -0.4192895293235779
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 30344,
+   "type": "VEC2"
+  }
+ ],
+ "asset": {
+  "version": "2.0"
+ },
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 312438,
+   "target": 34963,
+   "byteOffset": 0
+  },
+  {
+   "buffer": 0,
+   "byteLength": 364128,
+   "byteOffset": 312440,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 242752,
+   "byteOffset": 676568,
+   "target": 34962
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 919320,
+   "uri": "poly_geometry.bin"
+  }
+ ],
+ "images": [
+  {
+   "mimeType": "image/jpeg",
+   "name": "88c7c956b02b923cfcee99da5afadabf",
+   "uri": "textures/88c7c956b02b923cfcee99da5afadabf.jpg"
+  },
+  {
+   "mimeType": "image/jpeg",
+   "name": "996b87d9707fd572a0691e980a6a062e",
+   "uri": "textures/996b87d9707fd572a0691e980a6a062e.jpg"
+  },
+  {
+   "mimeType": "image/jpeg",
+   "name": "b53f1d8b52ba8a7115e7cf4f76f290ab",
+   "uri": "textures/b53f1d8b52ba8a7115e7cf4f76f290ab.jpg"
+  }
+ ],
+ "materials": [
+  {
+   "normalTexture": {
+    "index": 0
+   },
+   "occlusionTexture": {
+    "index": 1
+   },
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 2
+    },
+    "metallicFactor": 0.0
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 0,
+     "material": 0,
+     "mode": 4
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0
+  }
+ ],
+ "samplers": [
+  {
+   "wrapS": 10497,
+   "wrapT": 10497
+  }
+ ],
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "name": "88c7c956b02b923cfcee99da5afadabf",
+   "sampler": 0,
+   "source": 0
+  },
+  {
+   "name": "996b87d9707fd572a0691e980a6a062e",
+   "sampler": 0,
+   "source": 1
+  },
+  {
+   "name": "b53f1d8b52ba8a7115e7cf4f76f290ab",
+   "sampler": 0,
+   "source": 2
+  }
+ ]
+}

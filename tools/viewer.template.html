@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--ink:#1b1c1a;--mute:#63655f;--line:#d5d4cb;--paper:#f5f4ee}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;background:var(--paper);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+#view{flex:1;min-width:0;min-height:0;position:relative}canvas{display:block}#view>canvas{position:absolute;inset:0}
+aside{width:270px;padding:20px;border-left:1px solid var(--line);overflow:auto;background:#fbfaf6}
+h1{font-size:18px;margin:0 0 16px}h2{font-size:13px;margin:22px 0 8px}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;cursor:pointer;text-align:left}
+button:hover{border-color:var(--mute)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+:focus-visible{outline:2px solid #a87420;outline-offset:2px}
+label{display:flex;gap:8px;align-items:center;margin:8px 0}input[type=range]{flex:1;min-width:0}
+dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:0}dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+figure{margin:0 0 12px}figure canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:4px}figcaption{color:var(--mute);font-size:13px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;pointer-events:none;z-index:1}
+@media(max-width:700px){body{flex-direction:column}aside{width:auto;height:45vh;border-left:0;border-top:1px solid var(--line)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<main id="view"><div id="msg">Loading model…</div></main>
+<aside><h1>__TITLE__</h1><div id="modes"></div>
+<h2>Display</h2>
+<label><input type="checkbox" id="smooth" checked> Smooth shading</label>
+<label><input type="checkbox" id="spin"> Rotate</label>
+<label>Light <input type="range" id="light" min="0.2" max="4" step="0.05" value="0.9"></label>
+<button id="reset">Reset camera</button>
+<h2>Loaded from the file</h2><dl id="stats"></dl>
+<h2>Texture maps</h2><div id="maps"></div></aside>
+<script type="text/plain" id="glb">__GLB__</script>
+<script>setTimeout(()=>{if(!window.started)document.getElementById('msg').textContent='Could not load three.js. This page needs an internet connection.'},15000)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+window.started=true;
+const $=id=>document.getElementById(id),view=$('view');
+try{
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#f5f4ee');
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(40,1,.01,50),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+const bytes=Uint8Array.from(atob($('glb').textContent.trim()),c=>c.charCodeAt(0));
+const gltf=await new GLTFLoader().parseAsync(bytes.buffer,'');
+let mesh;gltf.scene.traverse(o=>{if(o.isMesh)mesh=o});scene.add(gltf.scene);
+const geo=mesh.geometry,src=mesh.material,pos=geo.attributes.position;
+// The file has no normals. Average them by position so UV seams stay invisible.
+geo.computeVertexNormals();
+const n=geo.attributes.normal,sum=new Map(),key=i=>pos.getX(i)+','+pos.getY(i)+','+pos.getZ(i);
+for(let i=0;i<pos.count;i++){const k=key(i),v=sum.get(k)||new THREE.Vector3();v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i);sum.set(k,v)}
+for(const v of sum.values())v.normalize();
+for(let i=0;i<pos.count;i++){const v=sum.get(key(i));n.setXYZ(i,v.x,v.y,v.z)}
+const max=renderer.capabilities.getMaxAnisotropy();for(const t of[src.map,src.normalMap,src.aoMap])if(t){t.anisotropy=max;t.needsUpdate=true}
+// data maps shown raw, so no tone mapping on the flat views
+const flat=map=>new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide});
+const full=src.clone();full.side=THREE.DoubleSide;
+const checker=document.createElement('canvas');checker.width=checker.height=64;const cx=checker.getContext('2d');
+cx.fillStyle='#e9e5d8';cx.fillRect(0,0,64,64);cx.fillStyle='#35606e';cx.fillRect(0,0,32,32);cx.fillRect(32,32,32,32);
+const ct=new THREE.CanvasTexture(checker);ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(64,64);ct.colorSpace=THREE.SRGBColorSpace;
+const modes={'Full material':full,'Colour only':flat(src.map),'Mesh only':new THREE.MeshStandardMaterial({color:'#85827a',roughness:.8,side:THREE.DoubleSide}),
+'Wireframe':new THREE.MeshBasicMaterial({color:'#1b1c1a',wireframe:true}),'Normal map':flat(src.normalMap),'Occlusion map':flat(src.aoMap),'UV checker':flat(ct)};
+const setMode=name=>{mesh.material=modes[name];scene.background.set(name==='Occlusion map'?'#77756e':'#f5f4ee');for(const b of $('modes').children)b.setAttribute('aria-pressed',b.textContent===name)};
+for(const name in modes){const b=document.createElement('button');b.textContent=name;b.onclick=()=>setMode(name);$('modes').append(b)}
+const smooth=()=>{for(const k of['Full material','Mesh only']){modes[k].flatShading=!$('smooth').checked;modes[k].needsUpdate=true}};
+$('smooth').onchange=smooth;smooth();
+$('light').oninput=()=>scene.environmentIntensity=+$('light').value;$('light').oninput();
+$('spin').onchange=()=>controls.autoRotate=$('spin').checked;
+const box=new THREE.Box3().setFromObject(mesh),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3());
+$('reset').onclick=()=>{controls.target.copy(mid);const d=size.length()*1.65/Math.min(1,camera.aspect);camera.position.copy(mid).add(new THREE.Vector3(.5,.4,1).normalize().multiplyScalar(d));controls.update()};
+const fmt=x=>x.toLocaleString('en-US');
+for(const[k,v]of[['Triangles',fmt(geo.index.count/3)],['Vertices',fmt(pos.count)],['UVs',geo.attributes.uv?fmt(geo.attributes.uv.count):'Missing'],['Size in file units',size.toArray().map(x=>x.toFixed(2)).join(' × ')]]){
+const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;$('stats').append(a,b)}
+for(const[label,t]of[['Base colour',src.map],['Normal',src.normalMap],['Occlusion',src.aoMap]]){const f=document.createElement('figure'),c=document.createElement('figcaption');
+if(t){const v=document.createElement('canvas');v.width=v.height=460;v.getContext('2d').drawImage(t.image,0,0,460,460);f.append(v);c.textContent=`${label}, ${t.image.width} × ${t.image.height}`}else c.textContent=label+': missing';f.append(c);$('maps').append(f)}
+const fit=()=>{const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()};
+new ResizeObserver(fit).observe(view);fit();$('reset').onclick();
+const want=Object.keys(modes)[+location.hash.slice(1)]||'Full material';setMode(want);$('msg').remove();
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+}catch(e){console.error(e);$('msg').textContent='Could not show the model: '+e.message}
+</script></body></html>
